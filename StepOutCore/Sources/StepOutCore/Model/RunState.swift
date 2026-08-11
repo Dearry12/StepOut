@@ -10,6 +10,10 @@ public struct RunState {
     public var shards: Int
     public var neo: Combatant
     public var rng: SeededRNG
+    /// Doors offered on the current depth.
+    public var doors: [Door] = []
+
+    public var zone: Zone { Zone.forDepth(depth) }
 
     public var isEscaped: Bool { depth <= 0 }
     public var isDead: Bool { !neo.isAlive }
@@ -60,4 +64,35 @@ public struct RunState {
         depth -= 1
         shards += Self.shardsPerDepth
     }
+    
+    /// Rolls the door offer for the current depth.
+        public mutating func openDoors(count: Int = 2) {
+            doors = FloorGenerator.doors(depth: depth, rng: &rng, count: count)
+        }
+
+        /// Shards awarded on ending a run, per PRD §9.1.
+        public enum Ending {
+            case died
+            case rift
+            case escaped
+
+            var multiplier: Double {
+                switch self {
+                case .died: 0.25
+                case .rift: 1.0
+                case .escaped: 2.0
+                }
+            }
+        }
+
+        public func shardsAwarded(for ending: Ending) -> Int {
+            Int(Double(shards) * ending.multiplier)
+        }
+
+        /// Safe Rift is offered at these depths only.
+        public static let riftDepths: Set<Int> = [6, 3]
+
+        public var isRiftOffered: Bool {
+            Self.riftDepths.contains(depth)
+        }
 }
