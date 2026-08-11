@@ -58,8 +58,8 @@ final class BattleScene: SKScene {
     /// Creates any missing nodes and repositions everything.
     /// Safe to call repeatedly — used on resize and after a summon.
     private func layoutCombatants() {
-        let heroes = state.combatants.filter { $0.side == .player }
-        let foes = state.combatants.filter { $0.side == .enemy }
+        let heroes = state.combatants.filter { $0.side == .player && $0.isAlive }
+        let foes = state.combatants.filter { $0.side == .enemy && $0.isAlive }
 
         for (index, hero) in heroes.enumerated() {
             let node = nodes[hero.id] ?? CombatantNode(combatant: hero)
@@ -123,6 +123,7 @@ final class BattleScene: SKScene {
     private func submit(_ action: BattleAction) {
         guard let actor = currentActor else { return }
 
+        exitTargeting()
         menu.isHidden = true
         clearHighlights()
 
@@ -134,35 +135,32 @@ final class BattleScene: SKScene {
         }
     }
 
-    /// Placeholder targeting: attacks the first living enemy.
-    /// Replaced with tap-to-target in the next pass.
     /// Enters targeting mode: living enemies pulse and become tappable.
-        private func chooseTarget() {
-            let targets = state.living(on: .enemy)
+    private func chooseTarget() {
+        let targets = state.living(on: .enemy)
 
-            // With a single enemy there is no decision to make.
-            guard targets.count > 1 else {
-                if let only = targets.first { submit(.attack(target: only.id)) }
-                return
-            }
-
-            menu.isHidden = true
-
-            for target in targets {
-                nodes[target.id]?.onTap = { [weak self] id in
-                    self?.exitTargeting()
-                    self?.submit(.attack(target: id))
-                }
-                nodes[target.id]?.setTargetable(true)
-            }
+        // With a single enemy there is no decision to make.
+        guard targets.count > 1 else {
+            if let only = targets.first { submit(.attack(target: only.id)) }
+            return
         }
 
-        private func exitTargeting() {
-            for node in nodes.values {
-                node.setTargetable(false)
-                node.onTap = nil
+        menu.isHidden = true
+
+        for target in targets {
+            nodes[target.id]?.onTap = { [weak self] id in
+                self?.submit(.attack(target: id))
             }
+            nodes[target.id]?.setTargetable(true)
         }
+    }
+
+    private func exitTargeting() {
+        for node in nodes.values {
+            node.setTargetable(false)
+            node.onTap = nil
+        }
+    }
 
     // MARK: - Event playback
 
@@ -202,10 +200,7 @@ final class BattleScene: SKScene {
             guard let node = nodes[id] else { return done() }
             node.showDamage(amount)
             node.update(with: state.combatant(id))
-            node.run(.sequence([
-                .colorize(with: .systemRed, colorBlendFactor: 0.7, duration: 0.06),
-                .colorize(withColorBlendFactor: 0, duration: 0.18)
-            ]), completion: done)
+            node.flashDamage(completion: done)
 
         case .healed(let id, let amount):
             nodes[id]?.showHeal(amount)
@@ -214,10 +209,20 @@ final class BattleScene: SKScene {
 
         case .died(let id):
             guard let node = nodes[id] else { return done() }
-            node.run(.sequence([
-                .group([.fadeOut(withDuration: 0.35), .scale(to: 0.7, duration: 0.35)]),
-                .removeFromParent()
-            ]), completion: done)
+            // Remove from the dictionary first so later events cannot target
+            // a corpse, and call removeFromParent inside the completion —
+            // detaching a node cancels its actions, so a .removeFromParent()
+            // inside the sequence would swallow the callback.
+            nodes.removeValue(forKey: id)
+            node.setTargetable(false)
+            node.onTap = nil
+            node.run(.group([
+                .fadeOut(withDuration: 0.35),
+                .scale(to: 0.7, duration: 0.35)
+            ])) {
+                node.removeFromParent()
+                done()
+            }
 
         case .guarding(let id):
             nodes[id]?.showLabel("GUARD")

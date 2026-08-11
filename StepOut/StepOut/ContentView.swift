@@ -36,6 +36,7 @@ struct ContentView: View {
                     .background(.black.opacity(0.85), in: .rect(cornerRadius: 16))
                 }
             }
+            .frame(width: geometry.size.width, height: geometry.size.height)
             .onAppear { start(size: geometry.size) }
         }
     }

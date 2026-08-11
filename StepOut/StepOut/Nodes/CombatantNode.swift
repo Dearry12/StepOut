@@ -11,6 +11,7 @@ final class CombatantNode: SKSpriteNode {
     private let hpBarFill = SKSpriteNode()
 
     private let combatantID: CombatantID
+    private let baseColor: SKColor
     private var maxHP: Int
 
     private static let barWidth: CGFloat = 96
@@ -25,6 +26,7 @@ final class CombatantNode: SKSpriteNode {
         let tint: SKColor = combatant.side == .player
             ? SKColor(red: 0.42, green: 0.72, blue: 0.95, alpha: 1)
             : SKColor(red: 0.85, green: 0.36, blue: 0.36, alpha: 1)
+        self.baseColor = tint
 
         super.init(texture: nil, color: tint, size: CGSize(width: 64, height: 64))
 
@@ -70,6 +72,19 @@ final class CombatantNode: SKSpriteNode {
 
     func setActive(_ active: Bool) {
         run(.scale(to: active ? 1.12 : 1.0, duration: 0.12))
+    }
+
+    /// Flash red on damage, then restore the original tint. `colorize`
+    /// overwrites `color`, so resetting the blend factor alone is not enough.
+    /// SpriteKit has no run(_:withKey:completion:), hence the trailing
+    /// SKAction.run to deliver the callback.
+    func flashDamage(completion: @escaping () -> Void) {
+        removeAction(forKey: "flash")
+        run(.sequence([
+            .colorize(with: .systemRed, colorBlendFactor: 0.7, duration: 0.06),
+            .colorize(with: baseColor, colorBlendFactor: 0.0, duration: 0.18),
+            .run(completion)
+        ]), withKey: "flash")
     }
 
     // MARK: - Targeting
