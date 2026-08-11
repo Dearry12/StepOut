@@ -29,6 +29,8 @@ public enum Resolver {
         if newState.guarding.remove(actor) != nil {
             events.append(.guardExpired(id: actor))
         }
+        
+        events += EnemyAI.preAction(for: actor, in: &newState)
 
         events.append(.turnStarted(id: actor))
         return (newState, actor, events)
@@ -43,6 +45,7 @@ public enum Resolver {
 
         var newState = state
         var events: [BattleEvent] = []
+        newState.lastActor = actor
 
         switch action {
         case .guardSelf:
@@ -79,7 +82,9 @@ public enum Resolver {
 
         var events: [BattleEvent] = [.attacked(source: sourceID, target: targetID)]
 
-        let modifiers = source.side == .player ? state.playerModifiers : []
+        let modifiers = source.side == .player
+                    ? state.playerModifiers
+                    : EnemyAI.modifiers(for: sourceID, in: state)
         let context = DamageContext(source: source, target: target)
         let hits = DamagePipeline.resolve(context, modifiers: modifiers)
 

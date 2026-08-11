@@ -26,6 +26,15 @@ public struct Combatant: Identifiable, Sendable {
 
     /// Fills by `speed` each tick. At >= 100 this combatant acts.
     public var turnMeter: Int
+    
+    /// Only meaningful for enemies.
+    public var behavior: EnemyBehavior = .plain
+
+        /// Internal bookkeeping for behaviours that fire on a schedule.
+    public var behaviorCounter: Int = 0
+
+        /// Set once when a one-shot behaviour has triggered.
+    public var behaviorTriggered: Bool = false
 
     public var isAlive: Bool { currentHP > 0 }
 
@@ -37,7 +46,8 @@ public struct Combatant: Identifiable, Sendable {
         attack: Int,
         defense: Int,
         speed: Int,
-        turnMeter: Int = 0
+        turnMeter: Int = 0,
+        behavior: EnemyBehavior = .plain,
     ) {
         self.id = id
         self.name = name
@@ -48,6 +58,7 @@ public struct Combatant: Identifiable, Sendable {
         self.defense = defense
         self.speed = speed
         self.turnMeter = turnMeter
+        self.behavior = behavior
     }
 
     /// Reduces HP, never below zero. Returns the damage actually dealt.

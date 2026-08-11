@@ -13,6 +13,9 @@ public enum BattleEvent: Equatable, Sendable {
     case guardExpired(id: CombatantID)
     case died(id: CombatantID)
     case battleEnded(victory: Bool)
+    case buffed(id: CombatantID, source: CombatantID)
+    case summoned(id: CombatantID, by: CombatantID)
+    case hastened(id: CombatantID)
 }
 
 /// What a combatant chose to do on its turn.

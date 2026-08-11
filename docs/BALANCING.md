@@ -84,3 +84,24 @@ The scripted AI also plays more consistently than a human would.
 Tuning `hpGrowth` past two decimal places against a model with gaps this large
 is false precision. The next meaningful measurement comes after Milestone 4,
 when enemy behaviours exist.
+
+### The harness cannot measure decisions
+
+Milestone 4 added six enemy behaviours: a summoner, a support that buffs
+allies, an opportunist that chases whoever acted last, and so on. Win rates
+moved by less than one point in every build path.
+
+The behaviours were designed to create decisions — Warden should force the
+question "kill the support or the attacker first?" But the scripted AI always
+attacks the weakest living enemy, so it never asks. Warden's 1.6× HP means it
+is attacked last, which makes it strictly beneficial to the player: it spends
+its turns buffing instead of striking, and dies after everything else.
+
+The measurable conclusion: a harness can validate *systems* but not *choices*.
+Enemy design that exists to shape player decisions can only be evaluated once
+a player is making them. Writing a smarter scripted AI would mean writing a
+game solver, which measures the solver rather than the design.
+
+Enemy behaviour tuning is therefore deferred to post-UI playtesting. The
+harness continues to guarantee what it can: no infinite loops, deterministic
+replay, and no build path more than 1.6× stronger than another.

@@ -10,6 +10,16 @@ public struct BattleState {
     public var playerModifiers: [DamageModifier]
 
     public var rng: SeededRNG
+    
+    /// Who acted most recently. Used by the opportunist behaviour.
+        public var lastActor: CombatantID?
+
+        /// Damage of the most recent hit landed on each combatant.
+        /// Used by the reader behaviour.
+        public var lastDamageTaken: [CombatantID: Int] = [:]
+
+        /// Next free id for summoned combatants.
+        public var nextSummonID: Int = 900
 
     public var isOver: Bool {
         !anyAlive(on: .player) || !anyAlive(on: .enemy)

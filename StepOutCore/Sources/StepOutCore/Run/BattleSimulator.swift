@@ -55,21 +55,22 @@ public enum BattleSimulator {
     /// the hit would otherwise be lethal.
     private static func decide(for actor: CombatantID, in state: BattleState) -> BattleAction {
 
-        guard let me = state.combatant(actor) else { return .guardSelf }
-        let opposing: Side = me.side == .player ? .enemy : .player
-        let targets = state.living(on: opposing)
+            guard let me = state.combatant(actor) else { return .guardSelf }
 
-        guard let weakest = targets.min(by: { $0.currentHP < $1.currentHP }) else {
-            return .guardSelf
-        }
+            if me.side == .enemy {
+                return EnemyAI.decide(for: actor, in: state)
+            }
 
-        if me.side == .player {
+            let targets = state.living(on: .enemy)
+            guard let weakest = targets.min(by: { $0.currentHP < $1.currentHP }) else {
+                return .guardSelf
+            }
+
             let incoming = targets.reduce(0) { $0 + max(1, $1.attack - me.defense) }
             if me.currentHP <= incoming, me.currentHP < me.maxHP / 4 {
                 return .guardSelf
             }
-        }
 
-        return .attack(target: weakest.id)
-    }
+            return .attack(target: weakest.id)
+        }
 }
