@@ -15,6 +15,9 @@ final class CombatantNode: SKSpriteNode {
 
     private static let barWidth: CGFloat = 96
 
+    /// Set by the scene while it is waiting for a target choice.
+    var onTap: ((CombatantID) -> Void)?
+
     init(combatant: Combatant) {
         self.combatantID = combatant.id
         self.maxHP = combatant.maxHP
@@ -50,6 +53,8 @@ final class CombatantNode: SKSpriteNode {
 
     required init?(coder: NSCoder) { fatalError("not supported") }
 
+    // MARK: - Display
+
     func update(with combatant: Combatant?) {
         guard let combatant else { return }
         maxHP = combatant.maxHP
@@ -66,6 +71,31 @@ final class CombatantNode: SKSpriteNode {
     func setActive(_ active: Bool) {
         run(.scale(to: active ? 1.12 : 1.0, duration: 0.12))
     }
+
+    // MARK: - Targeting
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        onTap?(combatantID)
+    }
+
+    /// Pulses while this node is a legal target. Interaction stays off
+    /// otherwise so stray taps cannot interrupt an enemy turn.
+    func setTargetable(_ targetable: Bool) {
+        isUserInteractionEnabled = targetable
+        removeAction(forKey: "targetPulse")
+
+        guard targetable else {
+            alpha = 1
+            return
+        }
+
+        run(.repeatForever(.sequence([
+            .fadeAlpha(to: 0.55, duration: 0.45),
+            .fadeAlpha(to: 1.0, duration: 0.45)
+        ])), withKey: "targetPulse")
+    }
+
+    // MARK: - Floating labels
 
     func showDamage(_ amount: Int) {
         float(text: "-\(amount)", color: .white)

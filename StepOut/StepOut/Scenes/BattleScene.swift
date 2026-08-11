@@ -136,10 +136,33 @@ final class BattleScene: SKScene {
 
     /// Placeholder targeting: attacks the first living enemy.
     /// Replaced with tap-to-target in the next pass.
-    private func chooseTarget() {
-        guard let target = state.living(on: .enemy).first else { return }
-        submit(.attack(target: target.id))
-    }
+    /// Enters targeting mode: living enemies pulse and become tappable.
+        private func chooseTarget() {
+            let targets = state.living(on: .enemy)
+
+            // With a single enemy there is no decision to make.
+            guard targets.count > 1 else {
+                if let only = targets.first { submit(.attack(target: only.id)) }
+                return
+            }
+
+            menu.isHidden = true
+
+            for target in targets {
+                nodes[target.id]?.onTap = { [weak self] id in
+                    self?.exitTargeting()
+                    self?.submit(.attack(target: id))
+                }
+                nodes[target.id]?.setTargetable(true)
+            }
+        }
+
+        private func exitTargeting() {
+            for node in nodes.values {
+                node.setTargetable(false)
+                node.onTap = nil
+            }
+        }
 
     // MARK: - Event playback
 
