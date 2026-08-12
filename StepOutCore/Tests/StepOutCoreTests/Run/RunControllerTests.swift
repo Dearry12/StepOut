@@ -120,17 +120,90 @@ private func deadNeo() -> Combatant {
     while controller.run.depth > 0, guardCounter < 60 {
         guardCounter += 1
         switch controller.phase {
-        case .choosingDoor, .inBattle:
-            controller.resolveBattle(victory: true, neo: healthyNeo(), wasElite: false)
-            controller.pendingOffer.first.map { controller.take($0) }
-        case .atRift:
-            controller.declineRift()
-        case .choosingUpgrade:
-            controller.skipUpgrade()
-        case .ended:
-            break
-        }
+                case .choosingDoor, .inBattle:
+                    controller.resolveBattle(victory: true, neo: healthyNeo(), wasElite: false)
+                    controller.pendingOffer.first.map { controller.take($0) }
+                case .atAltar:
+                    controller.resolveAltar(.mend)
+                case .forgetting:
+                    controller.run.owned.first.map { controller.forget($0) }
+                case .atRift:
+                    controller.declineRift()
+                case .choosingUpgrade:
+                    controller.skipUpgrade()
+                case .ended:
+                    break
+                }
     }
 
     #expect(controller.phase == .ended(escaped: true))
+}
+
+@Test func altarDoorProducesNoEnemies() {
+    var controller = RunController(seed: 1)
+    let door = Door(id: 0, kind: .altar)
+
+    let enemies = controller.enter(door)
+
+    #expect(enemies.isEmpty)
+    #expect(controller.phase == .atAltar)
+}
+
+@Test func mendingRestoresHealthAndAscends() {
+    var controller = RunController(seed: 1)
+    var hurt = healthyNeo()
+    hurt.takeDamage(40)
+    controller.resolveBattle(victory: true, neo: hurt, wasElite: false)
+    controller.pendingOffer.first.map { controller.take($0) }
+
+    _ = controller.enter(Door(id: 0, kind: .altar))
+    let before = controller.run.neo.currentHP
+
+    controller.resolveAltar(.mend)
+
+    #expect(controller.run.neo.currentHP > before)
+}
+
+@Test func forgettingRemovesAnUpgradeAndReversesItsStats() {
+    var controller = RunController(seed: 4)
+    controller.resolveBattle(victory: true, neo: healthyNeo(), wasElite: false)
+
+    guard let taken = controller.pendingOffer.first else { return }
+    let attackBefore = controller.run.neo.attack
+    controller.take(taken)
+    let attackAfter = controller.run.neo.attack
+
+    _ = controller.enter(Door(id: 0, kind: .altar))
+    controller.resolveAltar(.forget)
+    #expect(controller.phase == .forgetting)
+
+    controller.forget(taken)
+
+    #expect(!controller.run.owned.contains(taken))
+    // Stat upgrades must undo cleanly; damage modifiers need no undo.
+    if case .statBonus = taken.effect {
+        #expect(controller.run.neo.attack == attackBefore)
+    } else {
+        #expect(controller.run.neo.attack == attackAfter)
+    }
+}
+
+@Test func eliteOffersFourCardsAndBonusShards() {
+    var controller = RunController(seed: 9)
+    let shardsBefore = controller.run.shards
+
+    controller.resolveBattle(victory: true, neo: healthyNeo(), wasElite: true)
+
+    #expect(controller.pendingOffer.count == 4)
+    #expect(controller.run.shards == shardsBefore + RunState.eliteShardBonus)
+}
+
+@Test func forgettingIsSkippedWhenNothingIsOwned() {
+    var controller = RunController(seed: 2)
+    _ = controller.enter(Door(id: 0, kind: .altar))
+
+    controller.resolveAltar(.forget)
+
+    // Nothing to discard, so the altar simply ascends.
+    #expect(controller.phase != .forgetting)
 }

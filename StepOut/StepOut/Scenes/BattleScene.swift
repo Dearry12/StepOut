@@ -14,7 +14,9 @@ final class BattleScene: SKScene {
 
     private let menu = ActionMenuNode()
 
-    var onBattleEnded: ((Bool) -> Void)?
+    /// Reports the outcome plus Neo's surviving state, so HP carries into
+    /// the next battle of the run.
+    var onBattleEnded: ((_ victory: Bool, _ neo: Combatant) -> Void)?
 
     // MARK: - Init
 
@@ -100,7 +102,8 @@ final class BattleScene: SKScene {
             guard let self else { return }
 
             guard let actor = step.actor else {
-                self.onBattleEnded?(self.state.playerWon)
+                let neo = self.state.combatants.first { $0.side == .player }
+                self.onBattleEnded?(self.state.playerWon, neo ?? self.fallbackNeo())
                 return
             }
 
@@ -261,5 +264,12 @@ final class BattleScene: SKScene {
 
     private func clearHighlights() {
         nodes.values.forEach { $0.setActive(false) }
+    }
+
+    /// Only reachable if the player combatant vanished, which should not
+    /// happen — dead combatants stay in state, they are only hidden.
+    private func fallbackNeo() -> Combatant {
+        Combatant(id: CombatantID(0), name: "Neo", side: .player,
+                  maxHP: 1, attack: 1, defense: 0, speed: 1)
     }
 }
