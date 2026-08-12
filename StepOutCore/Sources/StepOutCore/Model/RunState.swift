@@ -33,17 +33,18 @@ public struct RunState {
         }
     }
 
-    public init(seed: UInt64) {
-        self.depth = Self.startingDepth
-        self.level = 1
-        self.owned = []
-        self.shards = 0
-        self.rng = SeededRNG(seed: seed)
-        self.neo = Combatant(
-            id: CombatantID(0), name: "Neo", side: .player,
-            maxHP: 60, attack: 8, defense: 2, speed: 10
-        )
-    }
+    public init(seed: UInt64, meta: MetaState = MetaState()) {
+            self.depth = Self.startingDepth
+            self.level = 1
+            self.owned = []
+            self.shards = 0
+            self.rng = SeededRNG(seed: seed)
+            self.neo = Combatant(
+                id: CombatantID(0), name: "Neo", side: .player,
+                maxHP: 60, attack: 8, defense: 2, speed: 10
+            )
+            meta.outfit(&neo)
+        }
 
     // MARK: - Upgrades
 

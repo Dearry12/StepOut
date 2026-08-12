@@ -125,8 +125,8 @@ private func deadNeo() -> Combatant {
                     controller.pendingOffer.first.map { controller.take($0) }
                 case .atAltar:
                     controller.resolveAltar(.mend)
-                case .forgetting:
-                    controller.run.owned.first.map { controller.forget($0) }
+                case .atMerchant:
+                            controller.buy(.leave)
                 case .atRift:
                     controller.declineRift()
                 case .choosingUpgrade:
@@ -164,30 +164,6 @@ private func deadNeo() -> Combatant {
     #expect(controller.run.neo.currentHP > before)
 }
 
-@Test func forgettingRemovesAnUpgradeAndReversesItsStats() {
-    var controller = RunController(seed: 4)
-    controller.resolveBattle(victory: true, neo: healthyNeo(), wasElite: false)
-
-    guard let taken = controller.pendingOffer.first else { return }
-    let attackBefore = controller.run.neo.attack
-    controller.take(taken)
-    let attackAfter = controller.run.neo.attack
-
-    _ = controller.enter(Door(id: 0, kind: .altar))
-    controller.resolveAltar(.forget)
-    #expect(controller.phase == .forgetting)
-
-    controller.forget(taken)
-
-    #expect(!controller.run.owned.contains(taken))
-    // Stat upgrades must undo cleanly; damage modifiers need no undo.
-    if case .statBonus = taken.effect {
-        #expect(controller.run.neo.attack == attackBefore)
-    } else {
-        #expect(controller.run.neo.attack == attackAfter)
-    }
-}
-
 @Test func eliteOffersFourCardsAndBonusShards() {
     var controller = RunController(seed: 9)
     let shardsBefore = controller.run.shards
@@ -196,14 +172,4 @@ private func deadNeo() -> Combatant {
 
     #expect(controller.pendingOffer.count == 4)
     #expect(controller.run.shards == shardsBefore + RunState.eliteShardBonus)
-}
-
-@Test func forgettingIsSkippedWhenNothingIsOwned() {
-    var controller = RunController(seed: 2)
-    _ = controller.enter(Door(id: 0, kind: .altar))
-
-    controller.resolveAltar(.forget)
-
-    // Nothing to discard, so the altar simply ascends.
-    #expect(controller.phase != .forgetting)
 }

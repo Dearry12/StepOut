@@ -49,7 +49,7 @@ public enum UpgradeCatalog {
             detail: "+1 ATK for every 10 HP missing.",
             path: .brink, rarity: .rare,
             effect: .damageModifier { MissingHealthModifier() },
-            unlockedByDefault: true
+            unlockedByDefault: false
         ),
 
         // MARK: Tempo
@@ -66,32 +66,43 @@ public enum UpgradeCatalog {
             detail: "−30% damage, +6 SPD.",
             path: .tempo, rarity: .common,
             effect: .damageModifier { PenaltyModifier(name: "Light Blade", reduction: 0.3) },
-            unlockedByDefault: true
+            unlockedByDefault: false
         ),
         Upgrade(
             id: "flurry", name: "Flurry",
             detail: "Attacks strike twice at 60% damage.",
             path: .tempo, rarity: .rare,
             effect: .damageModifier { MultiHitModifier() },
-            unlockedByDefault: true
+            unlockedByDefault: false
         ),
 
         // MARK: Riposte
 
         Upgrade(
-            id: "ironhide", name: "Ironhide",
-            detail: "−40% damage. Riposte effects tripled.",
-            path: .riposte, rarity: .rare,
-            effect: .damageModifier { PenaltyModifier(name: "Ironhide", reduction: 0.4) },
-            unlockedByDefault: false
-        ),
+                    id: "temper", name: "Temper",
+                    detail: "+8 max HP and +2 ATK.",
+                    path: .neutral, rarity: .rare,
+                    effect: .statBonus(maxHP: 8, attack: 2)
+                ),
+                Upgrade(
+                    id: "sinew", name: "Sinew",
+                    detail: "+5 ATK.",
+                    path: .brink, rarity: .rare,
+                    effect: .damageModifier { FlatDamageModifier(name: "Sinew", amount: 5) }
+                ),
+                Upgrade(
+                    id: "reflex", name: "Reflex",
+                    detail: "+6 SPD.",
+                    path: .tempo, rarity: .rare,
+                    effect: .statBonus(speed: 6)
+                ),
         
         Upgrade(
                     id: "stonewall", name: "Stonewall",
                     detail: "+4 DEF.",
                     path: .riposte, rarity: .common,
                     effect: .statBonus(defense: 2),
-                    unlockedByDefault: true
+                    unlockedByDefault: false
                 ),
 
         // MARK: Venom
@@ -101,14 +112,14 @@ public enum UpgradeCatalog {
             detail: "+5 flat damage, unaffected by multipliers.",
             path: .tempo, rarity: .rare,
             effect: .damageModifier { PostFlatModifier(name: "Cadence", amount: 5) },
-            unlockedByDefault: true
+            unlockedByDefault: false
         ),
         Upgrade(
             id: "bulwark", name: "Bulwark",
             detail: "+3 DEF.",
             path: .riposte, rarity: .common,
             effect: .statBonus(defense: 2),
-            unlockedByDefault: true
+            unlockedByDefault: false
         )
     ]
 

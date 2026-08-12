@@ -87,11 +87,11 @@ public struct RunController {
 
     public private(set) var phase: Phase = .choosingDoor
 
-    public init(seed: UInt64, pool: [Upgrade] = UpgradeCatalog.starting) {
-        self.run = RunState(seed: seed)
-        self.pool = pool
-        self.run.openDoors()
-    }
+    public init(seed: UInt64, meta: MetaState = MetaState()) {
+            self.run = RunState(seed: seed, meta: meta)
+            self.pool = meta.pool
+            self.run.openDoors()
+        }
 
     // MARK: - Door
 

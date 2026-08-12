@@ -56,9 +56,22 @@ public enum RunSimulator {
     }
 
     private static func choose(
-        from offer: [Upgrade], preferring path: UpgradePath?
-    ) -> Upgrade? {
-        guard let path else { return offer.first }
-        return offer.first { $0.path == path } ?? offer.first
-    }
+            from offer: [Upgrade], preferring path: UpgradePath?
+        ) -> Upgrade? {
+            // A real player skips a card that costs more than it gives. The
+            // scripted AI must too, or the harness measures the AI's mistakes
+            // rather than the design.
+            let sensible = offer.filter { !isNetNegative($0) }
+            let pool = sensible.isEmpty ? offer : sensible
+
+            guard let path else { return pool.first }
+            return pool.first { $0.path == path } ?? pool.first
+        }
+
+        private static func isNetNegative(_ upgrade: Upgrade) -> Bool {
+            if case .statBonus(let hp, let atk, let def, let spd) = upgrade.effect {
+                return hp < 0 && atk + def + spd <= 0
+            }
+            return false
+        }
 }

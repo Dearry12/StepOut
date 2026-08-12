@@ -8,10 +8,14 @@ private struct Summary {
     let averageLevel: Double
 }
 
-private func simulate(path: UpgradePath?, runs: Int = 2_000) -> Summary {
+private func simulate(
+    path: UpgradePath?,
+    pool: [Upgrade],
+    runs: Int = 2_000
+) -> Summary {
     var results: [RunSimulator.Result] = []
     for seed in 0..<UInt64(runs) {
-        results.append(RunSimulator.run(seed: seed, preferredPath: path))
+        results.append(RunSimulator.run(seed: seed, preferredPath: path, pool: pool))
     }
 
     let wins = results.filter(\.escaped).count
@@ -23,6 +27,7 @@ private func simulate(path: UpgradePath?, runs: Int = 2_000) -> Summary {
         averageLevel: Double(results.reduce(0) { $0 + $1.level }) / Double(runs)
     )
 }
+
 
 @Test func runSimulationIsDeterministic() {
     let a = RunSimulator.run(seed: 12345)
@@ -42,8 +47,6 @@ private func simulate(path: UpgradePath?, runs: Int = 2_000) -> Summary {
 }
 
 @Test func reportBalanceNumbers() {
-    print("\n=== StepOut balance report ===")
-
     let paths: [(String, UpgradePath?)] = [
         ("greedy", nil),
         ("brink", .brink),
@@ -52,15 +55,22 @@ private func simulate(path: UpgradePath?, runs: Int = 2_000) -> Summary {
         ("neutral", .neutral)
     ]
 
-    for (label, path) in paths {
-        let s = simulate(path: path)
-        print(String(
-            format: "%-8@  win %.1f%%   median depth %2d   avg level %.1f",
-            label as NSString, s.winRate * 100, s.medianDepth, s.averageLevel
-        ))
-    }
-    print("==============================\n")
+    // A new player has only the six default unlocks. A veteran has bought
+    // every Memory. Both are worth measuring — they are different games.
+    let fresh = MetaState().pool
+    let veteran = UpgradeCatalog.all
 
-    // No assertion on win rate yet — this run is for reading, not gating.
-    #expect(true)
+    for (label, pool) in [("NEW PLAYER", fresh), ("ALL UNLOCKED", veteran)] {
+        print("\n=== StepOut balance — \(label) (\(pool.count) upgrades) ===")
+        for (name, path) in paths {
+            let s = simulate(path: path, pool: pool)
+            print(String(
+                format: "%-8@  win %.1f%%   median depth %2d   avg level %.1f",
+                name as NSString, s.winRate * 100, s.medianDepth, s.averageLevel
+            ))
+        }
+    }
+    print("")
+
+    #expect(Bool(true))
 }

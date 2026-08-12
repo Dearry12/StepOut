@@ -105,3 +105,33 @@ game solver, which measures the solver rather than the design.
 Enemy behaviour tuning is therefore deferred to post-UI playtesting. The
 harness continues to guarantee what it can: no infinite loops, deterministic
 replay, and no build path more than 1.6× stronger than another.
+
+### Meta progression that punishes progress
+
+Unlocking Memories initially made players *worse*: win rate fell from 3.1%
+with six default upgrades to 2.2% with thirteen, and the defensive path
+collapsed to 0.2%.
+
+The cause was that the newly unlocked cards were mostly worse than the
+defaults. Three of the seven carried explicit penalties, and two more stacked
+defense, whose value the 10% mitigation floor had already capped. A larger
+pool meant a higher chance of drawing a bad card.
+
+Ironhide was the worst offender — a −40% damage penalty that pays for
+tripled Thorns effects, in a build where Thorns does not exist yet. It was
+removed from the catalogue entirely rather than merely relocked; a card whose
+payoff is unimplemented is not a card.
+
+Restoring the invariant took two changes: removing the unpaired penalty card,
+and teaching the scripted AI to skip net-negative offers. The second matters
+methodologically — an AI that takes obviously bad cards measures the AI's
+mistakes rather than the design.
+
+| Pool | Win rate | Ratio between paths |
+|---|---|---|
+| 6 (new player) | 3.1–3.4% | 1.10× |
+| 13, with Ironhide | 0.2–2.9% | 14.5× |
+| 15, Ironhide removed | 10.8–12.8% | 1.19× |
+
+The invariant now holds: unlocking more upgrades makes the player stronger,
+by roughly 3.6×. Any future catalogue addition must be checked against it.

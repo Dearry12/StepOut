@@ -92,7 +92,7 @@ private func upgrade(
 }
 
 @Test func catalogueHasTwelveStartingUpgrades() {
-    #expect(UpgradeCatalog.starting.count == 12)
+    #expect(UpgradeCatalog.starting.count == 6)
 }
 
 @Test func catalogueIDsAreUnique() {
